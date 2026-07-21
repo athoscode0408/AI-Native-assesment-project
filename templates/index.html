@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajaia Docs</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div>
+        <strong>Ajaia Docs</strong>
+        <span>AI-native collaborative editor</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <label class="user-picker">
+        <span>Acting as</span>
+        <select id="userSelect" aria-label="Choose demo user"></select>
+      </label>
+      <div class="export-menu">
+        <button id="exportButton" class="button secondary" disabled>Export ▾</button>
+        <div id="exportOptions" class="export-options hidden">
+          <button type="button" data-export="markdown">Markdown (.md)</button>
+          <button type="button" data-export="pdf">PDF (.pdf)</button>
+        </div>
+      </div>
+      <button id="shareButton" class="button secondary" disabled>Share</button>
+      <button id="deleteButton" class="button danger ghost" disabled>Delete</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-actions">
+        <button id="newDocumentButton" class="button primary full">+ New document</button>
+        <label class="button secondary full file-button">
+          Import file
+          <input id="fileInput" type="file" accept=".txt,.md,.docx" hidden>
+        </label>
+        <p class="file-help">Imports .txt, .md, or .docx up to 2 MB.</p>
+      </div>
+
+      <div class="document-section">
+        <div class="section-heading">
+          <h2>Documents</h2>
+          <button id="refreshButton" class="icon-button" aria-label="Refresh documents">↻</button>
+        </div>
+        <div id="documentList" class="document-list"></div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h1>Create or open a document</h1>
+        <p>Use separate browser tabs and demo users to test presence, comments, suggestions, and permissions.</p>
+        <button id="emptyNewButton" class="button primary">Create a document</button>
+      </div>
+
+      <div id="editorView" class="editor-view hidden">
+        <div class="document-meta">
+          <div class="title-area">
+            <input id="titleInput" class="title-input" maxlength="120" aria-label="Document title">
+            <div class="meta-line">
+              <span id="ownershipBadge" class="badge"></span>
+              <span id="ownerLabel"></span>
+              <span aria-hidden="true">•</span>
+              <span id="saveStatus">Saved</span>
+              <span aria-hidden="true">•</span>
+              <span id="presenceList" class="presence-list">No one else active</span>
+            </div>
+          </div>
+          <button id="togglePanelButton" class="button secondary compact">Collaboration</button>
+        </div>
+
+        <div class="editor-layout">
+          <div class="document-canvas">
+            <div id="toolbar" class="toolbar" role="toolbar" aria-label="Formatting toolbar">
+              <button type="button" data-command="bold" title="Bold"><strong>B</strong></button>
+              <button type="button" data-command="italic" title="Italic"><em>I</em></button>
+              <button type="button" data-command="underline" title="Underline"><u>U</u></button>
+              <span class="toolbar-divider"></span>
+              <select id="formatBlock" aria-label="Text style">
+                <option value="p">Normal text</option>
+                <option value="h1">Heading 1</option>
+                <option value="h2">Heading 2</option>
+                <option value="h3">Heading 3</option>
+              </select>
+              <span class="toolbar-divider"></span>
+              <button type="button" data-command="insertUnorderedList" title="Bulleted list">• List</button>
+              <button type="button" data-command="insertOrderedList" title="Numbered list">1. List</button>
+              <button type="button" data-command="removeFormat" title="Clear formatting">Clear</button>
+              <span class="toolbar-divider"></span>
+              <button id="commentSelectionButton" type="button" title="Comment on selected text">Comment</button>
+              <button id="suggestSelectionButton" type="button" title="Suggest a replacement">Suggest</button>
+            </div>
+
+            <div class="page-wrap">
+              <article id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></article>
+            </div>
+          </div>
+
+          <aside id="collaborationPanel" class="collaboration-panel">
+            <div class="panel-tabs" role="tablist" aria-label="Collaboration tools">
+              <button class="panel-tab active" data-tab="comments" type="button">Comments <span id="commentCount" class="count-pill">0</span></button>
+              <button class="panel-tab" data-tab="suggestions" type="button">Suggestions <span id="suggestionCount" class="count-pill">0</span></button>
+              <button class="panel-tab" data-tab="history" type="button">History</button>
+            </div>
+
+            <section id="commentsTab" class="panel-content active" data-panel="comments">
+              <div class="panel-intro">
+                <h2>Comments</h2>
+                <p>Select text and click Comment, or add a general comment.</p>
+              </div>
+              <textarea id="quickCommentBody" rows="3" maxlength="2000" placeholder="Add a general comment..."></textarea>
+              <button id="quickCommentButton" class="button primary full" type="button">Add comment</button>
+              <div id="commentList" class="activity-list"></div>
+            </section>
+
+            <section id="suggestionsTab" class="panel-content" data-panel="suggestions">
+              <div class="panel-intro">
+                <h2>Suggestions</h2>
+                <p>Select text in the document, then click Suggest.</p>
+              </div>
+              <div id="suggestionList" class="activity-list"></div>
+            </section>
+
+            <section id="historyTab" class="panel-content" data-panel="history">
+              <div class="panel-intro">
+                <h2>Version history</h2>
+                <p>Every successful save creates a restorable revision.</p>
+              </div>
+              <div id="versionList" class="activity-list"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="shareDialog" class="dialog">
+    <form method="dialog" class="dialog-card" id="shareForm">
+      <div class="dialog-header">
+        <div>
+          <h2>Share document</h2>
+          <p>Assign viewer, commenter, or editor access.</p>
+        </div>
+        <button class="icon-button" value="cancel" aria-label="Close">×</button>
+      </div>
+
+      <label>
+        User email
+        <select id="shareEmail"></select>
+      </label>
+      <label>
+        Permission
+        <select id="sharePermission">
+          <option value="viewer">Viewer — read only</option>
+          <option value="commenter">Commenter — comment and suggest</option>
+          <option value="editor">Editor — edit, comment, and restore</option>
+        </select>
+      </label>
+      <button id="grantAccessButton" type="button" class="button primary full">Grant access</button>
+
+      <div class="permission-matrix">
+        <strong>Permission summary</strong>
+        <span>Viewer: read and export</span>
+        <span>Commenter: viewer access plus comments and suggestions</span>
+        <span>Editor: edit, resolve, accept suggestions, and restore versions</span>
+        <span>Owner: editor access plus sharing and deletion</span>
+      </div>
+
+      <div class="share-list-wrap">
+        <h3>People with access</h3>
+        <div id="shareList" class="share-list"></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="commentDialog" class="dialog small-dialog">
+    <form method="dialog" class="dialog-card">
+      <div class="dialog-header">
+        <div>
+          <h2>Add comment</h2>
+          <p id="commentQuotePreview"></p>
+        </div>
+        <button class="icon-button" value="cancel" aria-label="Close">×</button>
+      </div>
+      <label>
+        Comment
+        <textarea id="commentBody" rows="5" maxlength="2000" placeholder="What should collaborators know?"></textarea>
+      </label>
+      <button id="submitCommentButton" type="button" class="button primary full">Post comment</button>
+    </form>
+  </dialog>
+
+  <dialog id="suggestionDialog" class="dialog small-dialog">
+    <form method="dialog" class="dialog-card">
+      <div class="dialog-header">
+        <div>
+          <h2>Suggest a change</h2>
+          <p id="suggestionOriginalPreview"></p>
+        </div>
+        <button class="icon-button" value="cancel" aria-label="Close">×</button>
+      </div>
+      <label>
+        Replace with
+        <textarea id="suggestedText" rows="4" maxlength="1000" placeholder="Enter the proposed replacement"></textarea>
+      </label>
+      <button id="submitSuggestionButton" type="button" class="button primary full">Create suggestion</button>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>
